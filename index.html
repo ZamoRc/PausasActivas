@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Pausas en el aula</title>
-<meta name="claude:search" content="Mini juegos para proyectar en la sala de clases con cursos personalizados. Se agregan cursos con la lista de estudiantes y los juegos eligen nombres al azar. Incluye cálculo mental con aplausos, silencio absoluto con medidor de ruido y pelota, siete diferencias entre dos imágenes con medidor de ruido, y dibujar de memoria un personaje animado con cronómetro. Parecido a GoNoodle.">
+<meta name="claude:search" content="Mini juegos para proyectar en la sala de clases con cursos personalizados. Se agregan cursos con la lista de estudiantes y los juegos eligen nombres al azar. Incluye cálculo mental con aplausos, silencio absoluto con medidor de ruido y pelota, siete diferencias entre dos imágenes con medidor de ruido, dibujar de memoria un personaje animado con cronómetro, y memorice y batalla naval con coordenadas del plano cartesiano. Parecido a GoNoodle.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -161,6 +161,38 @@ p{margin:0}
 .clock.end{color:var(--bad)}
 .reveal{display:flex; flex-direction:column; align-items:center; gap:10px}
 .btn.ref{text-decoration:none; display:inline-block; border-color:var(--c)}
+
+/* Plano cartesiano: memorice y batalla naval */
+.cg{--off:360px; display:grid; grid-template-columns:auto repeat(var(--n),minmax(0,1fr)); gap:clamp(3px,.7vmin,8px); width:min(100%,calc(100dvh - var(--off))); min-width:min(100%,300px); align-items:stretch}
+.cg.big{--off:420px}
+.ax{display:grid; place-items:center; font-family:var(--display); font-weight:700; color:var(--c); font-size:clamp(.85rem,2.6vmin,1.7rem); padding:0 .3em; font-variant-numeric:tabular-nums}
+.mc{position:relative; aspect-ratio:1; padding:0; border:0; background:none; cursor:pointer; perspective:600px; min-width:0; display:block}
+.mc .in{position:absolute; inset:0; transform-style:preserve-3d; transition:transform .35s ease}
+.mc.up .in,.mc.done .in{transform:rotateY(180deg)}
+.mc .bk,.mc .fr{position:absolute; inset:0; border-radius:14%; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:grid; place-items:center}
+.mc .bk{background:var(--c); border:3px solid var(--c)}
+.mc .bk::after{content:"?"; font-family:var(--display); font-weight:700; color:var(--on-solid); font-size:clamp(1rem,4.5vmin,2.4rem); opacity:.7}
+.mc .fr{background:#fff; border:3px solid var(--line); transform:rotateY(180deg); font-size:clamp(1.4rem,6vmin,3.6rem); line-height:1}
+.mc.done .fr{border-color:var(--ok)}
+.mc:hover:not(.up):not(.done):not(.joker) .bk{filter:brightness(1.12)}
+.mc.joker{cursor:default}
+.mc.joker .in{transform:none}
+.mc.joker .bk{background:transparent; border:3px dashed var(--c)}
+.mc.joker .bk::after{content:"Libre"; color:var(--c); font-size:clamp(.65rem,2.2vmin,1.2rem); opacity:1}
+.nc{aspect-ratio:1; min-width:0; padding:0; font:inherit; font-weight:800; font-size:clamp(.75rem,2.8vmin,1.7rem); border:2px solid var(--line); border-radius:12%; background:var(--surface); color:var(--fg); cursor:pointer; display:grid; place-items:center; line-height:1}
+.nc:hover:not(.miss):not(.hit){border-color:var(--c)}
+.nc.miss{background:var(--line); color:var(--muted); border-color:transparent}
+.nc.hit{background:var(--bad); color:var(--on-solid); border-color:transparent}
+.nc.ship{background:var(--sun); color:#1B1B1B}
+.nc.sunk{outline:3px solid var(--fg); outline-offset:-3px}
+.fleet{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+.fchip{font-weight:800; font-size:.85rem; background:var(--surface); border:2px solid var(--line); border-radius:999px; padding:.15em .8em}
+.fchip.sunk{text-decoration:line-through; color:var(--muted); border-style:dashed}
+.split{display:flex; flex-wrap:wrap; gap:clamp(16px,3vw,48px); align-items:center; justify-content:center; width:100%; min-height:0}
+.split .board{flex:0 1 auto; min-width:0; width:min(100%,calc(100dvh - 200px))}
+.split .board .cg{width:100%; min-width:0}
+.split .info{flex:1 1 280px; max-width:460px; display:flex; flex-direction:column; align-items:center; gap:14px; min-width:0}
+@media (prefers-reduced-motion: reduce){.mc .in{transition:none}}
 
 @media (prefers-reduced-motion: reduce){
   .stage,.card{transition:none!important}
@@ -673,19 +705,181 @@ function mountDraw(st){
   nextChar();
 }
 
+/* ---------- Tablero con coordenadas (x, y) ---------- */
+/* Primer cuadrante: y crece hacia arriba y los números de x van abajo */
+function Grid(n,mk,cls){
+  var g=el('<div class="cg'+(cls?' '+cls:'')+'" style="--n:'+n+'"></div>'), cells={}, x, y, r;
+  for(r=0;r<n;r++){
+    y=n-r;
+    g.appendChild(el('<span class="ax">'+y+'</span>'));
+    for(x=1;x<=n;x++){var c=mk(x,y); cells[x+','+y]=c; g.appendChild(c)}
+  }
+  g.appendChild(el('<span class="ax"></span>'));
+  for(x=1;x<=n;x++)g.appendChild(el('<span class="ax">'+x+'</span>'));
+  return {el:g,cells:cells};
+}
+
+/* ---------- 5. Memorice con coordenadas ---------- */
+var SHAPES=['●','■','▲','★','♥','◆'], SHCOL=['#D32F2F','#1565C0'];
+function mountMemory(st){
+  var cards={}, first=null, lockPair=null, pairs=0, tries=0, name='', over=false;
+  function who(){return name||'El estudiante'}
+  function setup(){
+    st.className='stage';
+    st.innerHTML='<p class="lead">Memorice de 5 × 5. Quien tiene el turno dice la coordenada (x, y) de la carta que quiere voltear. Las parejas quedan reveladas hasta el final.</p>'+
+      '<p class="muted small">La casilla central (3, 3) es un comodín y no se usa, así las 24 cartas forman 12 parejas.</p><button class="btn primary" id="mgo" type="button">Comenzar</button>';
+    $('#mgo',st).onclick=play;
+  }
+  function play(){
+    var deck=[]; SHAPES.forEach(function(s){SHCOL.forEach(function(c){deck.push({s:s,c:c},{s:s,c:c})})}); shuffle(deck);
+    cards={}; first=null; lockPair=null; pairs=0; tries=0; over=false; st.className='stage';
+    st.innerHTML='<div class="split"><div class="board" id="mg"></div><div class="info"><span class="pre">Turno de</span><span class="who sm" id="mw"></span>'+
+      '<div class="stats"><span class="stat">Parejas<b id="mp">0</b>/12</span><span class="stat">Intentos<b id="mt">0</b></span></div>'+
+      '<div class="status" id="ms"></div><div class="row" id="mb"></div></div></div>';
+    var k=0;
+    var grid=Grid(5,function(x,y){
+      if(x===3&&y===3)return el('<div class="mc joker" aria-label="Comodín (3, 3)"><span class="in"><span class="bk"></span></span></div>');
+      var d=deck[k++], key=x+','+y;
+      var b=el('<button type="button" class="mc" aria-label="Carta ('+x+', '+y+')"><span class="in"><span class="bk"></span><span class="fr" style="color:'+d.c+'">'+d.s+'</span></span></button>');
+      cards[key]={d:d,el:b,up:false,done:false};
+      b.onclick=function(){flip(key,x,y)};
+      return b;
+    });
+    $('#mg',st).appendChild(grid.el);
+    name=pickName('memo'); $('#mw',st).textContent=name||'un estudiante';
+    say('Digan la coordenada de la primera carta.'); buttons();
+  }
+  function say(t){$('#ms',st).textContent=t}
+  function buttons(){
+    var b=$('#mb',st); b.innerHTML='';
+    function add(t,f,p){var e=el('<button type="button" class="btn'+(p?' primary':'')+'">'+esc(t)+'</button>'); e.onclick=f; b.appendChild(e)}
+    if(over){add('Jugar otra vez',setup,true);return}
+    add('Siguiente estudiante',nextTurn,!!lockPair);
+    add('Reiniciar',setup);
+  }
+  function down(k){var c=cards[k]; c.up=false; c.el.classList.remove('up')}
+  function nextTurn(){
+    if(over)return;
+    if(lockPair){lockPair.forEach(down); lockPair=null}
+    else if(first){down(first); first=null}
+    name=pickName('memo'); $('#mw',st).textContent=name||'un estudiante';
+    say('Digan la coordenada de la primera carta.'); buttons();
+  }
+  function flip(key,x,y){
+    var c=cards[key]; if(over||lockPair||c.up||c.done)return;
+    c.up=true; c.el.classList.add('up'); chime(420+x*40,.2);
+    if(!first){first=key; say('Primera carta: ('+x+', '+y+'). Ahora digan la segunda coordenada.'); return}
+    var a=cards[first]; tries++; $('#mt',st).textContent=tries;
+    if(a.d.s===c.d.s&&a.d.c===c.d.c){
+      a.done=c.done=true; a.el.classList.remove('up'); c.el.classList.remove('up'); a.el.classList.add('done'); c.el.classList.add('done');
+      pairs++; $('#mp',st).textContent=pairs; first=null; chime(784,.5);
+      if(pairs===12){
+        over=true; st.className='stage good'; say('¡Memorice completo en '+tries+' intentos!'); chime(880,.9); buttons();
+      }else say('¡Pareja! '+who()+' juega otra vez. Digan otra coordenada.');
+    }else{
+      lockPair=[first,key]; first=null; chime(220,.4);
+      say('Segunda carta: ('+x+', '+y+'). No son pareja. Memoricen dónde están.'); buttons();
+    }
+  }
+  setup();
+}
+
+/* ---------- 6. Batalla naval con coordenadas ---------- */
+var FLEET=[['Portaaviones',5],['Acorazado',4],['Crucero',3],['Submarino',3],['Destructor',2]];
+function mountNaval(st){
+  var size='clasica', ships=[], cellShip={}, shots={}, hist=[], name='', over=false, shown=false, grid=null;
+  function setup(){
+    st.className='stage';
+    st.innerHTML='<p class="lead">Batalla naval en un tablero de 10 × 10. Los estudiantes dicen una coordenada (x, y) y tú tocas esa casilla.</p><div id="no2"></div><button class="btn primary" id="ngo" type="button">Comenzar</button>';
+    $('#no2',st).appendChild(opts('Flota',[['clasica','Clásica: 5 barcos'],['corta','Corta: 3 barcos']],size,function(v){size=v}));
+    $('#ngo',st).onclick=play;
+  }
+  function place(){
+    var list=size==='clasica'?FLEET:[FLEET[1],FLEET[2],FLEET[4]];
+    ships=[]; cellShip={};
+    list.forEach(function(f){
+      for(var t=0;t<500;t++){
+        var h=Math.random()<.5, x=rnd(1,h?11-f[1]:10), y=rnd(1,h?10:11-f[1]), cs=[], ok=true, i;
+        for(i=0;i<f[1];i++){var k=(x+(h?i:0))+','+(y+(h?0:i)); if(cellShip[k]){ok=false;break} cs.push(k)}
+        if(ok){var s={n:f[0],len:f[1],cells:cs,hits:0}; ships.push(s); cs.forEach(function(k2){cellShip[k2]=s}); break}
+      }
+    });
+  }
+  function play(){
+    place(); shots={}; hist=[]; over=false; shown=false; st.className='stage';
+    st.innerHTML='<div class="split"><div class="board" id="ng"></div><div class="info"><span class="pre">Turno de</span><span class="who sm" id="nw"></span>'+
+      '<div class="stats"><span class="stat">Disparos<b id="nd">0</b></span><span class="stat">Tocados<b id="nt">0</b></span></div>'+
+      '<div class="status" id="ns"></div><div class="fleet" id="nf"></div><div class="row" id="nb"></div></div></div>';
+    grid=Grid(10,function(x,y){
+      var b=el('<button type="button" class="nc" aria-label="Casilla ('+x+', '+y+')"></button>');
+      b.onclick=function(){shoot(x,y)}; return b;
+    },'big');
+    $('#ng',st).appendChild(grid.el);
+    name=pickName('naval'); $('#nw',st).textContent=name||'un estudiante';
+    say('Digan una coordenada.'); stats(); fleet(); buttons();
+  }
+  function say(t){$('#ns',st).textContent=t}
+  function stats(){$('#nd',st).textContent=hist.length; $('#nt',st).textContent=hist.filter(function(h){return h.s}).length}
+  function fleet(){
+    $('#nf',st).innerHTML=ships.map(function(s){return '<span class="fchip'+(s.hits===s.len?' sunk':'')+'">'+esc(s.n)+' '+s.len+'</span>'}).join('');
+  }
+  function buttons(){
+    var b=$('#nb',st); b.innerHTML='';
+    function add(t,f,p,dis){var e=el('<button type="button" class="btn'+(p?' primary':'')+'">'+esc(t)+'</button>'); e.onclick=f; e.disabled=!!dis; b.appendChild(e)}
+    if(shown){add('Nuevo juego',setup,true);return}
+    if(over){add('Nuevo juego',setup,true); add('Deshacer último disparo',undo,false,!hist.length);return}
+    add('Siguiente estudiante',function(){name=pickName('naval'); $('#nw',st).textContent=name||'un estudiante'});
+    add('Deshacer último disparo',undo,false,!hist.length);
+    add('Mostrar barcos',reveal);
+    add('Nuevo juego',setup);
+  }
+  function shoot(x,y){
+    var key=x+','+y; if(over||shots[key])return;
+    var s=cellShip[key], ce=grid.cells[key], sunk=false;
+    shots[key]=s?'hit':'miss'; ce.classList.add(s?'hit':'miss'); ce.textContent=s?'✕':'•';
+    if(s){s.hits++; sunk=s.hits===s.len; if(sunk)s.cells.forEach(function(k){grid.cells[k].classList.add('sunk')})}
+    hist.push({key:key,s:s||null,sunk:sunk,who:name});
+    say((name||'El estudiante')+' → ('+x+', '+y+'): '+(sunk?'¡Hundido! '+s.n+' ('+s.len+')':(s?'¡Tocado!':'¡Agua!')));
+    chime(s?(sunk?784:587):262,sunk?.8:.3);
+    stats(); fleet();
+    if(ships.every(function(q){return q.hits===q.len})){
+      over=true; st.className='stage good'; say('¡Flota hundida en '+hist.length+' disparos!'); chime(880,.9); buttons(); return;
+    }
+    name=pickName('naval'); $('#nw',st).textContent=name||'un estudiante'; buttons();
+  }
+  function undo(){
+    if(shown||!hist.length)return;
+    var h=hist.pop(), ce=grid.cells[h.key];
+    delete shots[h.key]; ce.className='nc'; ce.textContent='';
+    if(h.s){h.s.hits--; if(h.sunk)h.s.cells.forEach(function(k){grid.cells[k].classList.remove('sunk')})}
+    over=false; st.className='stage'; name=h.who; $('#nw',st).textContent=name||'un estudiante';
+    say('Disparo deshecho. Digan una coordenada.'); stats(); fleet(); buttons();
+  }
+  function reveal(){
+    shown=true; over=true;
+    ships.forEach(function(s){s.cells.forEach(function(k){if(!shots[k])grid.cells[k].classList.add('ship')})});
+    say('Estos eran los barcos. Tocados: '+hist.filter(function(h){return h.s}).length+' de '+ships.reduce(function(a,s){return a+s.len},0)+'.'); buttons();
+  }
+  setup();
+}
+
 /* ---------- Catálogo ---------- */
 var IC={
   calculo:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M10 14h14M17 7v14M28 33h14M8 30l14 14M22 30L8 44"/><path d="M30 12c4-4 10-2 10 4" opacity=".55"/></svg>',
   silencio:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20h8l10-9v26l-10-9H6z"/><path d="M32 18l12 12M44 18L32 30"/></svg>',
   diferencias:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5"><rect x="4" y="9" width="17" height="30" rx="4"/><rect x="27" y="9" width="17" height="30" rx="4"/><circle cx="35.5" cy="24" r="5" opacity=".6"/></svg>'
 ,
-  dibujo:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40l3-10L32 9l7 7-21 21z"/><path d="M28 13l7 7"/></svg>'
+  dibujo:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40l3-10L32 9l7 7-21 21z"/><path d="M28 13l7 7"/></svg>',
+  memorice:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5"><rect x="5" y="5" width="16" height="16" rx="4"/><rect x="27" y="5" width="16" height="16" rx="4" fill="currentColor" fill-opacity=".35"/><rect x="5" y="27" width="16" height="16" rx="4" fill="currentColor" fill-opacity=".35"/><rect x="27" y="27" width="16" height="16" rx="4"/></svg>',
+  naval:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6v36h36"/><path d="M15 30h20l-4 8H19z"/><path d="M25 30V14l8 12"/></svg>'
 };
 var GAMES=[
   {id:'calculo',ctx:'pensar',name:'Cálculo mental',desc:'Aparece una operación y el curso aplaude el resultado. Se puede seguir sumando o restando, o preguntar a otro estudiante.',tag:'Aplausos',mount:mountCalc},
   {id:'silencio',ctx:'calma',name:'Silencio absoluto',desc:'Un estudiante recibe la pelota sin hacer ruido. El medidor lo descalifica si habla o se mueve con ruido.',tag:'Calma',mount:mountSilence},
   {id:'diferencias',ctx:'activa',name:'7 diferencias',desc:'Se memoriza una imagen, cambia por otra y hay que encontrar 7 diferencias. Si hay mucho ruido, se acaba.',tag:'Atención',mount:mountDiff},
-  {id:'dibujo',ctx:'activa',name:'Dibuja de memoria',desc:'Aparece el nombre de un personaje animado y hay que dibujarlo de memoria antes de que termine el tiempo. Tres niveles de dificultad.',tag:'Creatividad',mount:mountDraw}
+  {id:'dibujo',ctx:'activa',name:'Dibuja de memoria',desc:'Aparece el nombre de un personaje animado y hay que dibujarlo de memoria antes de que termine el tiempo. Tres niveles de dificultad.',tag:'Creatividad',mount:mountDraw},
+  {id:'memorice',ctx:'pensar',name:'Memorice cartesiano',desc:'Tablero de 5 × 5 con ejes del 1 al 5. Cada estudiante dice la coordenada de la carta que quiere voltear y las parejas quedan reveladas.',tag:'Plano cartesiano',mount:mountMemory},
+  {id:'naval',ctx:'calma',name:'Batalla naval',desc:'Tablero de 10 × 10. Los estudiantes van diciendo coordenadas para encontrar y hundir la flota escondida.',tag:'Plano cartesiano',mount:mountNaval}
 ];
 $('#cards').innerHTML=GAMES.map(function(x){
   return '<a class="card ctx-'+x.ctx+'" href="#'+x.id+'">'+IC[x.id]+'<h3>'+esc(x.name)+'</h3><p>'+esc(x.desc)+'</p><span class="tag">'+esc(x.tag)+'</span></a>';
