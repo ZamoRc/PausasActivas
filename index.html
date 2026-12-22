@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style></head><body>
 <title>Pausas en el aula</title>
 <meta name="claude:search" content="Mini juegos para proyectar en la sala de clases con cursos personalizados. Se agregan cursos con la lista de estudiantes y los juegos eligen nombres al azar. Incluye cálculo mental con aplausos, silencio absoluto con medidor de ruido y pelota, siete diferencias entre dos imágenes con medidor de ruido, dibujar de memoria un personaje animado con cronómetro, memorice y batalla naval con coordenadas del plano cartesiano, y dibujar a mano un círculo o un cuadrado con su porcentaje de perfección. Parecido a GoNoodle.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -109,7 +109,7 @@ p{margin:0}
 .stage{
   background:var(--cs); border-radius:28px; min-height:0; overflow:auto;
   padding:clamp(16px,3vw,40px); text-align:center;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2vh,22px);
+  display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(10px,2vh,22px);
   transition:background .25s ease;
 }
 .opts{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center}
@@ -197,6 +197,17 @@ p{margin:0}
 .pct.hi{color:var(--ok)}
 .pct.lo{color:var(--bad)}
 .parts{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; min-height:2.2em}
+.figbox{width:100%; aspect-ratio:1; background:var(--surface); border:4px solid var(--c); border-radius:18px; display:grid; place-items:center; padding:12px; text-align:center; overflow:hidden}
+.figbox img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+.qmark{font-family:var(--display); font-weight:700; font-size:clamp(6rem,34vmin,18rem); line-height:1; color:var(--c); opacity:.35}
+.noimg{display:flex; flex-direction:column; gap:12px; align-items:center}
+.info .clock{font-size:clamp(2.6rem,11vmin,6rem)}
+.info .btn.primary{font-size:1.05rem; padding:.5em 1.3em}
+.info .opts{gap:6px}
+.info.wide{max-width:540px}
+.info.wide .btn{font-size:.95rem; padding:.45em 1em}
+.info.wide .btn.sm{font-size:.8rem; padding:.25em .75em}
+.info.wide .row{gap:8px}
 @media (prefers-reduced-motion: reduce){.mc .in{transition:none}}
 
 @media (prefers-reduced-motion: reduce){
@@ -650,18 +661,93 @@ function mountDiff(st){
 
 /* ---------- 4. Dibuja de memoria ---------- */
 var CHARS={
-  facil:['Bob Esponja','Kirby','Finn el Humano','Peppa Pig','Hello Kitty','Mike Wazowski','Patricio Estrella'],
-  medio:['Homero Simpson','Pikachu','Mickey Mouse','Snoopy','Phineas Flynn','Mafalda','Scooby-Doo'],
-  dificil:['Goku','Rick Sánchez','Shrek','Coraje, el perro cobarde','Pato Donald','Stitch']
+  facil:[['Bob Esponja','bob'],['Kirby','kirby'],['Finn el Humano','finn'],['Peppa Pig','peppa'],['Hello Kitty','hello'],['Mike Wazowski','mike'],['Patricio Estrella','patricio']],
+  medio:[['Homero Simpson','homero'],['Pikachu','pikachu'],['Mickey Mouse','mickey'],['Snoopy','snoopy'],['Phineas Flynn','phineas'],['Scooby-Doo','scooby']],
+  dificil:[['Goku','goku'],['Rick Sánchez','rick'],['Shrek','shrek'],['Coraje, el perro cobarde','coraje'],['Pato Donald','donald'],['Stitch','stich']]
 };
+/* Imágenes de los personajes: se cargan una vez desde los archivos .png y quedan guardadas en este navegador */
+var IMG={db:null,urls:{}}, IMG_ALIAS={stitch:'stich'};
+function imgKey(fname){var k=fname.toLowerCase().replace(/\.[a-z0-9]+$/,'').normalize('NFD').replace(/[^a-z]/g,''); return IMG_ALIAS[k]||k}
+function imgLoadAll(){
+  return new Promise(function(done){
+    try{
+      var r=indexedDB.open('pausas-personajes',1);
+      r.onupgradeneeded=function(){r.result.createObjectStore('img')};
+      r.onerror=function(){done()};
+      r.onsuccess=function(){
+        IMG.db=r.result;
+        try{
+          var q=IMG.db.transaction('img','readonly').objectStore('img').openCursor();
+          q.onsuccess=function(){var c=q.result; if(c){IMG.urls[c.key]=URL.createObjectURL(c.value); c.continue()}else done()};
+          q.onerror=function(){done()};
+        }catch(e){done()}
+      };
+    }catch(e){done()}
+  });
+}
+var imgReady=imgLoadAll();
+function probeImg(key){
+  return new Promise(function(res){
+    var names=key==='stich'?['stich','stitch']:[key], dirs=['img/','imagenes/','images/',''], list=[];
+    dirs.forEach(function(d){names.forEach(function(n){list.push(d+n+'.png')})});
+    var i=0;
+    (function next(){
+      if(i>=list.length){res();return}
+      var im=new Image(), path=list[i++];
+      im.onload=function(){IMG.urls[key]=path; res()};
+      im.onerror=next;
+      im.src=path;
+    })();
+  });
+}
+var siteProbe=imgReady.then(function(){
+  var ks=[]; Object.keys(CHARS).forEach(function(l){CHARS[l].forEach(function(c){ks.push(c[1])})});
+  return Promise.all(ks.map(probeImg));
+});
+function imgSave(key,blob){
+  if(IMG.urls[key]){try{URL.revokeObjectURL(IMG.urls[key])}catch(e){}}
+  IMG.urls[key]=URL.createObjectURL(blob);
+  return new Promise(function(done){
+    if(!IMG.db){done();return}
+    try{var tx=IMG.db.transaction('img','readwrite'); tx.objectStore('img').put(blob,key); tx.oncomplete=done; tx.onerror=done; tx.onabort=done}catch(e){done()}
+  });
+}
+function shrink(file){
+  return new Promise(function(res,rej){
+    var u=URL.createObjectURL(file), im=new Image();
+    im.onload=function(){
+      var s=Math.min(1,640/Math.max(im.width,im.height)), c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u);
+      c.toBlob(function(b){b?res(b):rej()},'image/png');
+    };
+    im.onerror=function(){URL.revokeObjectURL(u); rej()};
+    im.src=u;
+  });
+}
 function mountDraw(st){
-  var lvl='facil', secs=60, left=60, name='', running=false, endAt=0, iv=0, bag={}, revealed=false;
-  st.innerHTML='<div id="wo"></div>'+
-    '<div class="row"><span class="muted" style="font-weight:800">Tiempo</span><button class="btn" id="wm1" type="button">− 1 min</button><button class="btn" id="wm2" type="button">− 10 s</button><span class="stat" id="wt"></span><button class="btn" id="wp2" type="button">+ 10 s</button><button class="btn" id="wp1" type="button">+ 1 min</button></div>'+
-    '<div class="pre">Dibuja de memoria a</div><div class="who" id="wn"></div><div class="clock" id="wc"></div><div class="bartrack"><i id="wb"></i></div>'+
-    '<div class="reveal" id="wr" hidden></div><div class="row" id="wbt"></div>';
-  var nm=$('#wn',st), clock=$('#wc',st), bar=$('#wb',st), rv=$('#wr',st), wt=$('#wt',st), bt=$('#wbt',st);
+  var lvl='facil', secs=60, left=60, cur=null, running=false, endAt=0, iv=0, bag={}, revealed=false, alive=true;
+  st.innerHTML='<div class="split"><div class="board"><div class="figbox" id="wr"></div></div><div class="info wide">'+
+    '<div id="wo"></div>'+
+    '<div class="row"><span class="muted" style="font-weight:800">Tiempo</span><button class="btn sm" id="wm1" type="button">− 1 min</button><button class="btn sm" id="wm2" type="button">− 10 s</button><span class="stat" id="wt"></span><button class="btn sm" id="wp2" type="button">+ 10 s</button><button class="btn sm" id="wp1" type="button">+ 1 min</button></div>'+
+    '<div class="pre">Dibuja de memoria a</div><div class="who sm" id="wn"></div><div class="clock" id="wc"></div><div class="bartrack"><i id="wb"></i></div>'+
+    '<div class="row" id="wbt"></div>'+
+    '<div class="row"><button class="btn sm" id="wld" type="button">Cargar imágenes</button></div><div class="muted small" id="wi"></div></div></div>';
+  var nm=$('#wn',st), clock=$('#wc',st), bar=$('#wb',st), box=$('#wr',st), wt=$('#wt',st), bt=$('#wbt',st), inf=$('#wi',st);
+  var fin=el('<input type="file" accept="image/*" multiple hidden aria-label="Elegir imágenes de los personajes">'); $('.info',st).appendChild(fin);
   function fmt(s){var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r}
+  function keys(){var k=[]; Object.keys(CHARS).forEach(function(l){CHARS[l].forEach(function(c){k.push(c[1])})}); return k}
+  function info(extra){
+    var ks=keys(), n=ks.filter(function(k){return IMG.urls[k]}).length;
+    inf.textContent='Imágenes cargadas: '+n+' de '+ks.length+(n<ks.length?'. Elige los archivos .png (bob.png, kirby.png…).':'.')+(extra?' '+extra:'');
+  }
+  function paintBox(){
+    if(!revealed){box.innerHTML='<span class="qmark" aria-hidden="true">?</span>'; return}
+    var u=IMG.urls[cur.k];
+    if(u){box.innerHTML='<img alt="">'; var im=$('img',box); im.alt='Personaje: '+cur.n; im.src=u; return}
+    var url='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(cur.n+' personaje animado');
+    box.innerHTML='<div class="noimg"><p class="lead">Era: <b>'+esc(cur.n)+'</b></p><p class="muted small">Falta la imagen de este personaje. Usa “Cargar imágenes” para agregarla.</p><a class="btn ref" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ver referencia en internet</a></div>';
+  }
   function stopTimer(){clearInterval(iv); running=false}
   function buttons(){
     bt.innerHTML='';
@@ -673,8 +759,7 @@ function mountDraw(st){
   function show(){
     clock.textContent=fmt(left); clock.className='clock'+(left===0?' end':'');
     bar.style.width=(secs?left/secs*100:0)+'%'; wt.textContent=fmt(secs);
-    nm.textContent=name; nm.className='who'+(name.length>16?' sm':'');
-    rv.hidden=!revealed;
+    nm.textContent=cur.n;
     ['wm1','wm2','wp2','wp1'].forEach(function(id){$('#'+id,st).disabled=running});
     buttons();
   }
@@ -690,23 +775,34 @@ function mountDraw(st){
     },200);
     show();
   }
-  function reveal(){
-    revealed=true; chime(659,.5);
-    var url='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(name+' personaje animado');
-    rv.innerHTML='<p class="lead">Era: <b>'+esc(name)+'</b>. Comparen su dibujo con el original.</p><a class="btn ref" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ver imágenes de '+esc(name)+'</a>';
-    show();
-  }
+  function reveal(){revealed=true; chime(659,.5); paintBox()}
   function nextChar(){
     stopTimer();
     var b=bag[lvl];
-    if(!b||!b.length){b=bag[lvl]=shuffle(CHARS[lvl].slice()); if(name&&b[b.length-1]===name)b.reverse()}
-    name=b.pop(); left=secs; revealed=false; rv.innerHTML=''; show();
+    if(!b||!b.length){b=bag[lvl]=shuffle(CHARS[lvl].slice()); if(cur&&b[b.length-1][1]===cur.k)b.reverse()}
+    var c=b.pop(); cur={n:c[0],k:c[1]}; left=secs; revealed=false; paintBox(); show();
   }
   function adj(d){secs=clamp(secs+d,10,600); left=secs; show()}
+  function loadFiles(files){
+    var known={}; keys().forEach(function(k){known[k]=1});
+    var ok=0, bad=[];
+    files.reduce(function(p,f){
+      return p.then(function(){
+        var k=imgKey(f.name); if(!known[k]){bad.push(f.name); return}
+        return shrink(f).then(function(b){return imgSave(k,b)}).then(function(){ok++}).catch(function(){bad.push(f.name)});
+      });
+    },Promise.resolve()).then(function(){
+      if(!alive)return;
+      info('Se cargaron '+ok+'.'+(bad.length?' No se reconocieron: '+bad.join(', ')+'.':'')); if(revealed)paintBox();
+    });
+  }
   $('#wo',st).appendChild(opts('Dificultad',[['facil','Fácil'],['medio','Medio'],['dificil','Difícil']],lvl,function(v){lvl=v; nextChar()}));
   $('#wm1',st).onclick=function(){adj(-60)}; $('#wm2',st).onclick=function(){adj(-10)};
   $('#wp2',st).onclick=function(){adj(10)}; $('#wp1',st).onclick=function(){adj(60)};
-  onLeave(stopTimer);
+  $('#wld',st).onclick=function(){fin.click()};
+  fin.onchange=function(){var f=[].slice.call(fin.files); fin.value=''; if(f.length)loadFiles(f)};
+  onLeave(function(){alive=false; stopTimer()});
+  info(); function refresh(){if(alive){info(); if(revealed)paintBox()}} imgReady.then(refresh); siteProbe.then(refresh);
   nextChar();
 }
 
